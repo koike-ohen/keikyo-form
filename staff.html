@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>事務局の確認</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><b>事務局</b><button data-v="admin">掲載内容の確認</button><button data-v="paper">A4の配布物</button></nav><main id="app" class="wide"></main><script src="common.js"></script><script>
+let CO=[],EVENT={},rec={},open='',view='admin',key='';
+const ST=['未入力','確認待ち','修正を連絡中','確定'];
+const OUTLET={1:'壁づたいに約1m',2:'壁づたいに延長',3:'すぐ後ろの壁',4:'遠い・通路をまたぐ',5:'遠い・通路をまたぐ',6:'遠い・通路をまたぐ',7:'遠い・通路をまたぐ',8:'遠い・通路をまたぐ',9:'遠い・通路をまたぐ',10:'出入口側の壁から・通路をまたぐ',11:'出入口側の壁から・通路をまたぐ',12:'壁づたいに約2m',13:'壁づたいに長めの延長',14:'壁づたいに長めの延長',15:'壁づたいに延長',16:'すぐ後ろの壁'};
+const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k)||'';sessionStorage.setItem(k,v)}catch(e){return ''}};
+let db={qr:'',compact:false,ex:true};try{Object.assign(db,JSON.parse(localStorage.getItem('keikyo-paper')))}catch(e){}showEx=db.ex;
+const save=()=>{try{localStorage.setItem('keikyo-paper',JSON.stringify(db))}catch(e){}};
+const ACT=()=>CO.filter(c=>c.show),stat=c=>rec[c.id]?.status||0,pub=c=>rec[c.id]||{name:c.name,ind:c.ind,intro:c.now||c.last,job:'',dep:[]};
+let busy=false;
+async function act(action,body){if(busy)return;busy=true;app.querySelectorAll('button,select').forEach(b=>b.disabled=true);let err='';
+ try{const d=await call(action,{key,...body});CO=d.companies;EVENT=d.event;rec=d.rec;if(body?.status===3)open=''}catch(e){err=e.message}
+ busy=false;admin();if(err){$('#err').textContent=err;scrollTo(0,0)}}
+function go(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));({admin,paper})[v]();scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(CO.length&&!busy)go(b.dataset.v)});
+function login(msg=''){app.innerHTML=`<h1>事務局の画面</h1><form id="lf"><label class="f" for="pw">合言葉</label><input type="password" id="pw" autocomplete="current-password" style="max-width:360px;padding:10px 12px;border:1px solid #b9a893;border-radius:8px"><p class="err" role="alert">${esc(msg)}</p><button class="btn">開く</button></form>`;
+ $('#lf').onsubmit=e=>{e.preventDefault();enter($('#pw').value.trim())}}
+async function enter(k){app.innerHTML='<p>読み込んでいます…</p>';try{const d=await call('staff',{key:k});key=k;ss('k',k);CO=d.companies;EVENT=d.event;rec=d.rec;go('admin')}catch(e){login(e.message)}}
+function admin(){const n=ST.map((_,i)=>ACT().filter(c=>stat(c)===i).length),list=[...CO].sort((a,b)=>a.booth-b.booth);
+ app.innerHTML=`<h1>事務局の確認</h1><p class="err" id="err" role="alert"></p><p>${ST.map((s,i)=>`<span class="st st${i}">${s} ${n[i]}社</span>`).join('　')}</p><div class="scroll"><table class="l"><tr><th>ブース</th><th>会社</th><th>状態</th><th>電源</th><th>コンセント</th><th>人数</th><th></th></tr>
+ ${list.map(c=>{const r=rec[c.id],b=c.booth;return `<tr><td><select data-b="${c.id}" aria-label="${esc(c.name)}のブース番号" style="width:76px">${CO.map((_,i)=>`<option ${i+1===b?'selected':''}>${i+1}</option>`).join('')}</select></td><td>${esc(pub(c).name)}<br><small>${esc(pub(c).ind)}${c.show?'':'（フォームに出していません）'}</small></td><td><span class="st st${stat(c)}">${ST[stat(c)]}</span></td><td>${esc(powerText(r))}</td><td>${r?.power==='使う'?OUTLET[b]:''}</td><td>${r?esc(r.people)+'名':''}</td><td>${r?`<button class="btn s m" style="white-space:nowrap" data-o="${c.id}">${open===c.id?'閉じる':'内容を見る'}</button>`:''}</td></tr>${open===c.id&&r?`<tr><td colspan="7">${detail(c,r)}</td></tr>`:''}`}).join('')}</table></div>
+ <p class="sub">ブース番号を変えると、その番号の会社と入れかわります。</p><div class="row"><button class="btn s m" id="re">最新の状態にする</button></div>`;$('#re').onclick=()=>act('staff');
+ app.querySelectorAll('[data-b]').forEach(s=>s.onchange=()=>act('booth',{id:s.dataset.b,booth:+s.value}));
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{open=open===b.dataset.o?'':b.dataset.o;admin()});
+ const set=(s,memo)=>act('status',{id:open,status:s,rev:rec[open].rev,memo});
+ if($('#ok'))$('#ok').onclick=()=>set(3);if($('#undo'))$('#undo').onclick=()=>set(1);
+ if($('#fix'))$('#fix').onclick=()=>{const m=$('#why').value.trim();if(!m){$('#why').focus();return}set(2,m)};
+ if($('#copy'))$('#copy').onclick=async()=>{const t=$('#msg');t.select();try{await navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}$('#copy').textContent='コピーしました'};}
+function detail(c,r){return `<div class="prev ${db.compact?'compact':''}">${card(r,c.booth)}</div><p>${len(r.intro)}文字　／　担当：${esc(r.person)}（${esc(r.mail)}）　／　${esc(r.at)}${r.note?'<br>連絡：'+esc(r.note):''}</p>${c.now?`<p class="last"><b>申込時の紹介文</b><br>${esc(c.now)}</p>`:''}${c.last?`<p class="last"><b>${esc(c.src)}の掲載内容</b><br>${esc(c.last)}</p>`:''}
+ ${r.status===3?'<button class="btn s" id="undo">確定を取り消す</button>':`<button class="btn" id="ok">承認して確定する</button><label class="f" for="why">修正してほしいこと</label><input type="text" id="why" value="${esc(r.memo||'')}"><div class="row"><button class="btn s m" id="fix">連絡文を作る</button></div>`}
+ ${r.status===2?`<label class="f" for="msg">連絡文</label><textarea id="msg">${esc(r.name)}\n${esc(r.person)} 様\n\nお世話になっております。\n熊本県経営者協会 キャリア支援研究会です。\n掲載内容のご登録ありがとうございました。\n\n次の点について、ご修正をお願いいたします。\n・${esc(r.memo)}\n\nお手数ですが、次のページからもう一度ご送信ください。\n${esc(new URL('index.html?co='+c.id,location.href).href)}</textarea><button class="btn s m" id="copy">コピーする</button>`:''}`}
+
+function map(){const p={};for(let i=0;i<3;i++)p[i+1]=[38+10*i,1];[15,25,39,49].forEach((y,i)=>{p[4+2*i]=[38,y];p[5+2*i]=[48,y]});for(let i=0;i<5;i++)p[12+i]=[64,15+10*i];
+ const R=(x,y,w,h,f,s='#1b3158')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}" stroke-width=".25"/>`,T=(x,y,t,s=2,b=700,f='#1b3158')=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${b}" fill="${f}" text-anchor="middle">${t}</text>`;
+ return `<svg class="map" viewBox="-1 -1 77 70" role="img" aria-label="会場マップ">${R(0,0,75,65,'#fff')}${R(1,1,13,12,'#fdebd6')}${T(7.5,6.6,'相談コーナー')}${T(7.5,9.6,'ジョブカフェ',1.8,400)}${R(1,16,12,32,'#f1f3f6')}${T(7,33,'ステージ')}${R(15,4,20,56,'#f1f3f6')}${T(25,32,'第一部 セミナー')}${T(25,35.2,'参加者席')}
+ ${ACT().map(c=>{const b=c.booth,[x,y]=p[b];return R(x,y,10,10,'#fff7ec','#a4470d')+T(x+5,y+7.2,b,6)}).join('')}<rect x="31" y="64.6" width="14" height=".9" fill="#fff"/>${T(38,68,'▲ 会場出入口',2.2)}</svg>`}
+function paper(){const list=[...ACT()].sort((a,b)=>a.booth-b.booth),un=ACT().filter(c=>stat(c)!==3).length,cs=l=>l.map(c=>card(pub(c),c.booth,stat(c)!==3)).join('');
+ const cover=`<section class="pg cv"><div class="top">就職活動を控えた高校生を持つ</div><h3>保護者向けセミナー＆<br>業界別説明会体験会</h3><div class="dt">${esc(EVENT.date)}<br><small>${esc(EVENT.place)}</small></div>${db.compact?`<div style="width:96mm;margin:4mm auto">${map()}</div>`:`<img class="il" alt="" src="oyako.jpg">`}
+ <div class="pt"><div><b>第一部</b><br>13:30〜14:30</div><div><div class="t">保護者のための高校生就活解説セミナー</div>応募から内定までの流れや、求人票の見方を解説します。<br>協力：熊本ヤングハローワーク／ジョブカフェくまもと</div></div>
+ <div class="pt"><div><b>第二部</b><br>14:30〜16:30</div><div><div class="t">保護者のための業界別説明会体験会</div>県内${ACT().length}社の担当者から、直接話が聞けます。</div></div>
+ <div class="ask"><div><b>お帰りの際は、Webアンケートにご協力ください。</b><br>報道各社の取材や記録のため、会場内を撮影する場合があります。写りたくない方や、お困りのことがある方は、運営スタッフにお声がけください。</div><div class="qr">${db.qr?`<img alt="アンケートのQRコード" src="${db.qr}">`:'アンケート<br>QR'}</div></div>
+ <div class="ft"><b>主催</b> 熊本県経営者協会　<b>運営</b> 熊本県経営者協会 キャリア支援研究会<br><b>後援</b> 熊本労働局・熊本県教育委員会・熊本市教育委員会・熊本県公立高等学校長会・熊本県公立高等学校PTA連合会・熊本県私立中学高等学校協会・熊本県雇用環境整備協会・熊本日日新聞社・RKK・TKU・KKT・KAB・FMK・FM791</div></section>`;
+ const ph=t=>`<div class="ph">参加企業のご紹介<span>${t}</span></div>`;
+ const inner=db.compact?`<section class="pg compact">${ph('番号はブース番号です')}<div class="list">${cs(list)}</div></section>`
+ :`<section class="pg">${ph('番号はブース番号です')}<div class="list">${cs(list.slice(0,8))}</div></section><section class="pg">${ph('番号はブース番号です')}<div class="list">${cs(list.slice(8))}</div></section>
+ <section class="pg"><div class="ph">会場マップ</div><div style="margin:5mm 0">${map()}</div><div style="columns:2;column-gap:8mm;font-size:12pt;line-height:1.6">${list.map(c=>`<div><b style="color:#a4470d;display:inline-block;width:8mm">${c.booth}</b>${esc(pub(c).name)}</div>`).join('')}</div></section>`;
+ app.innerHTML=`<div class="noprint"><h1>A4の配布物</h1><div class="opts"><label><input type="radio" name="ed" value="" ${db.compact?'':'checked'}> 4ページ（A3二つ折り・文字12pt）</label><label><input type="radio" name="ed" value="1" ${db.compact?'checked':''}> 2ページ（A4両面・文字8pt・会場マップは表紙）</label><label><input type="checkbox" id="ex" ${db.ex?'checked':''}> 高卒の仕事と学科を載せる</label></div>
+ <div class="row"><label>アンケートQRの画像 <input type="file" id="qr" accept="image/*"></label><button class="btn m" id="pr">印刷・PDF保存</button></div>${un?`<p class="warn">未確定の会社が${un}社あります。紙面に「未確定」と出ます。</p>`:''}<p class="warn" id="over" hidden>文字が入りきらないページがあります。紹介文を短くしてください。</p></div>${cover}${inner}`;
+ app.querySelectorAll('[name=ed]').forEach(i=>i.onchange=()=>{db.compact=!!i.value;save();paper()});$('#ex').onchange=e=>{db.ex=showEx=e.target.checked;save();paper()};$('#pr').onclick=()=>print();
+ $('#qr').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{db.qr=r.result;save();paper()};r.readAsDataURL(f)};
+ const chk=()=>{if($('#over'))$('#over').hidden=![...document.querySelectorAll('.pg,.list')].some(p=>p.scrollHeight>p.clientHeight+2)};chk();document.fonts?.ready.then(chk);if($('.il'))$('.il').onload=chk}
+
+ss('k')?enter(ss('k')):login();
+</script></body></html>

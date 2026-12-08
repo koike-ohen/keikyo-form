@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>参加企業 掲載内容・電源利用の登録</title><link rel="stylesheet" href="style.css"></head><body>
+<main id="app"><p>読み込んでいます…</p></main><footer class="noprint" style="max-width:860px;margin:0 auto;padding:0 16px 32px;color:#5a6573">主催：熊本県経営者協会<br>このページの運営：OhEN Funwork Studios株式会社</footer><script src="common.js"></script><script>
+let CO=[],EVENT={},cur='',draft=null,step=1;
+function pick(id){cur=id;step=1;const c=CO.find(x=>x.id===id),r=c?.rec;
+ // contact and power answers are never sent back, because any company can open this page
+ draft=c?{name:r?.name||c.name,ind:r?.ind||c.ind,intro:(r?r.intro:c.now||c.last).replace(/。 /g,'。'),job:r?.job||'',dep:[...(r?.dep||[])],power:'',pc:1,mon:1,other:'',cord:'できる',people:2,person:'',mail:'',note:''}:null;form()}
+function form(){const c=CO.find(x=>x.id===cur),d=draft,E=EVENT;
+ const head=`<h1>参加企業 掲載内容・電源利用の登録</h1><p class="steps">${['入力','掲載イメージの確認','送信完了'].map((s,i)=>i+1===step?`<b>${i+1} ${s}</b>`:`${i+1} ${s}`).join('　→　')}</p>`;
+ if(step===3){app.innerHTML=head+`<h2>送信しました</h2><p>ありがとうございました。内容を事務局で確認し、承認をもって掲載内容の確定とします。<br>修正がある場合は、事務局からご連絡します。</p>`;return}
+ if(step===2){app.innerHTML=head+`<p>当日、保護者の皆さまに配る資料への掲載イメージです。紙面のレイアウトは、変わることがあります。</p><div class="prev nono">${card(d,0)}</div>
+  <h2>当日のこと（資料には載りません）</h2><p>電源：${esc(powerText(d))}<br>当日の参加人数：${esc(d.people)}名<br>ご担当者：${esc(d.person)}（${esc(d.mail)}）${d.note?'<br>連絡事項：'+esc(d.note):''}</p>
+  <div class="row"><button class="btn" id="send">この内容で送信する</button><button class="btn s" id="back">入力に戻る</button></div><p class="err" id="err" role="alert"></p>`;
+  $('#back').onclick=()=>{step=1;form()};$('#send').onclick=async()=>{const b=$('#send');b.disabled=$('#back').disabled=true;b.textContent='送信しています…';
+   try{await call('submit',{id:cur,data:d});step=3;form();scrollTo(0,0)}catch(e){$('#err').textContent=e.message;b.disabled=$('#back').disabled=false;b.textContent='この内容で送信する'}};return}
+ let h=head+`<p>${esc(E.date)}　${esc(E.place)}${E.deadline?`<br><b>締切：${esc(E.deadline)}</b>`:''}</p>${E.open?'':'<p class="warn">受付は終了しました。変更したいときは、事務局（'+esc(E.contact)+'）へご連絡ください。</p>'}<label class="f" for="co">会社を選んでください</label><select id="co"><option value="">選択してください</option>${CO.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
+ if(c&&c.status===3)h+=`<h2>掲載内容は確定しています</h2><div class="prev nono">${card(c.rec,0)}</div><p>変更したいときは、事務局（${esc(E.contact)}）へご連絡ください。</p>`;
+ else if(c&&E.open){h+=(c.status?'<p class="last">一度送信いただいています。もう一度送信すると、新しい内容に置きかわります。当日のことも、あらためてご記入ください。</p>':'')+`<h2>配布資料に載る内容</h2>${c.now&&!c.rec?`<p>お申し込み時の紹介文を入れています。${len(c.now)>MAX?`紙面に収めるため、${MAX}文字までに短くしてください。`:'このままでよければ、次の項目へお進みください。'}</p>`:''}${c.last?`<div class="last"><b>参考：${esc(c.src)}の掲載内容</b><br>${esc(c.last)}<br><button class="btn s m" id="uselast" style="margin-top:8px">この文章を使う</button></div>`:''}
+  <label class="f" for="name">会社名（資料に載る表記）</label><input type="text" id="name" data-k="name" value="${esc(d.name)}">
+  <label class="f" for="ind">業界</label><select id="ind" data-k="ind">${IND.map(x=>`<option ${x===d.ind?'selected':''}>${x}</option>`).join('')}</select>
+  <label class="f" for="intro">会社の紹介文 <small>100文字くらい・${MAX}文字まで</small></label><textarea id="intro" data-k="intro">${esc(d.intro)}</textarea><div id="cnt" aria-live="polite"></div>
+  <label class="f" for="job">高校を卒業して入社した人の主な仕事 <small>任意・${JOBMAX}文字まで</small></label><input type="text" id="job" data-k="job" maxlength="${JOBMAX}" value="${esc(d.job)}" placeholder="例：自動車整備、店舗での接客">
+  <div class="f">応募できる学科 <small>任意・いくつでも</small></div><div class="opts">${DEP.map(x=>`<label><input type="checkbox" name="dep" value="${x}" ${d.dep.includes(x)?'checked':''}> ${x}</label>`).join('')}</div>
+  <h2>当日のこと（資料には載りません）</h2><p class="sub">ブースの位置は、電源の利用などを伺ったうえで決め、後日お知らせします。電源はご希望に添えない場合があります。</p><div class="f">ブースでの電源の利用</div><div class="opts">${['使う','使わない'].map(x=>`<label><input type="radio" name="power" value="${x}" ${d.power===x?'checked':''}> ${x}</label>`).join('')}</div>
+  <div id="pw" ${d.power==='使う'?'':'hidden'}><div class="row"><label>パソコン <input type="number" min="0" max="9" data-k="pc" value="${esc(d.pc)}"> 台</label><label>モニター <input type="number" min="0" max="9" data-k="mon" value="${esc(d.mon)}"> 台</label></div>
+  <label class="f" for="other">そのほかの機器 <small>任意</small></label><input type="text" id="other" data-k="other" value="${esc(d.other)}"><div class="f">延長コードの持参</div><div class="opts">${['できる','できない'].map(x=>`<label><input type="radio" name="cord" value="${x}" ${d.cord===x?'checked':''}> ${x}</label>`).join('')}</div></div>
+  <label class="f" for="people">当日の参加人数</label><input type="number" id="people" min="1" max="9" data-k="people" value="${esc(d.people)}"> 名
+  <label class="f" for="person">ご担当者名</label><input type="text" id="person" data-k="person" value="${esc(d.person)}"><label class="f" for="mail">メールアドレス</label><input type="email" id="mail" data-k="mail" value="${esc(d.mail)}">
+  <label class="f" for="note">事務局への連絡 <small>任意</small></label><input type="text" id="note" data-k="note" value="${esc(d.note)}"><p class="err" id="err" role="alert"></p><div class="row"><button class="btn" id="next">掲載イメージを確認する</button></div>`}
+ app.innerHTML=h;$('#co').onchange=e=>pick(e.target.value);if(!$('#next'))return;
+ const cnt=()=>{const n=len(d.intro.trim());$('#cnt').innerHTML=n>MAX?`<span class="err">${n}文字です。あと${n-MAX}文字減らしてください。</span>`:`${n}文字`};cnt();
+ app.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{d[i.dataset.k]=i.value;cnt()});
+ app.querySelectorAll('[name=dep]').forEach(i=>i.onchange=()=>d.dep=[...app.querySelectorAll('[name=dep]:checked')].map(x=>x.value));
+ app.querySelectorAll('[name=power]').forEach(i=>i.onchange=()=>{d.power=i.value;$('#pw').hidden=d.power!=='使う'});app.querySelectorAll('[name=cord]').forEach(i=>i.onchange=()=>d.cord=i.value);
+ if($('#uselast'))$('#uselast').onclick=()=>{d.intro=$('#intro').value=c.last;cnt()};
+ $('#next').onclick=()=>{d.intro=d.intro.trim().replace(/\s*\n\s*/g,'');const e=[];if(!d.name.trim())e.push('会社名を入力してください。');if(!d.intro)e.push('紹介文を入力してください。');if(len(d.intro)>MAX)e.push(`紹介文を${MAX}文字までにしてください。`);if(!d.power)e.push('電源の利用を選んでください。');if(d.power==='使う'&&!+d.pc&&!+d.mon&&!d.other.trim())e.push('使う機器を入力してください。');if(!(+d.people>=1))e.push('参加人数を入力してください。');if(!d.person.trim())e.push('ご担当者名を入力してください。');if(!$('#mail').value||!$('#mail').checkValidity())e.push('メールアドレスを確認してください。');
+  if(e.length){$('#err').innerHTML=e.join('<br>');return}step=2;form();scrollTo(0,0)}}
+
+async function start(){try{const d=await call('public');CO=d.companies;EVENT=d.event;const q=new URLSearchParams(location.search).get('co');pick(CO.some(c=>c.id===q)?q:'')}
+ catch(e){app.innerHTML=`<p class="err">${esc(e.message)}</p><button class="btn s" id="re">もう一度読み込む</button>`;$('#re').onclick=()=>location.reload()}}
+start();
+</script></body></html>
