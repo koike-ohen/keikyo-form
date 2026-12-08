@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>事務局の確認</title><link rel="stylesheet" href="style.css"></head><body>
-<nav><b>事務局</b><button data-v="admin">掲載内容の確認</button><button data-v="paper">A4の配布物</button></nav><main id="app" class="wide"></main><script src="common.js"></script><script>
+<nav><b>事務局</b><button data-v="admin">掲載内容の確認</button><button data-v="paper">A4の配布物</button></nav><main id="app" class="wide"></main><script src="qr.js"></script><script src="common.js"></script><script>
 let CO=[],EVENT={},rec={},open='',view='admin',key='';
 const ST=['未入力','確認待ち','修正を連絡中','確定'];
 const OUTLET={1:'壁づたいに約1m',2:'壁づたいに延長',3:'すぐ後ろの壁',4:'遠い・通路をまたぐ',5:'遠い・通路をまたぐ',6:'遠い・通路をまたぐ',7:'遠い・通路をまたぐ',8:'遠い・通路をまたぐ',9:'遠い・通路をまたぐ',10:'出入口側の壁から・通路をまたぐ',11:'出入口側の壁から・通路をまたぐ',12:'壁づたいに約2m',13:'壁づたいに長めの延長',14:'壁づたいに長めの延長',15:'壁づたいに延長',16:'すぐ後ろの壁'};
@@ -28,7 +28,7 @@ function admin(){const n=ST.map((_,i)=>ACT().filter(c=>stat(c)===i).length),list
  if($('#ok'))$('#ok').onclick=()=>set(3);if($('#undo'))$('#undo').onclick=()=>set(1);
  if($('#fix'))$('#fix').onclick=()=>{const m=$('#why').value.trim();if(!m){$('#why').focus();return}set(2,m)};
  if($('#copy'))$('#copy').onclick=async()=>{const t=$('#msg');t.select();try{await navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}$('#copy').textContent='コピーしました'};}
-function detail(c,r){return `<div class="prev ${db.compact?'compact':''}">${card(r,c.booth)}</div><p>${len(r.intro)}文字　／　担当：${esc(r.person)}（${esc(r.mail)}）　／　${esc(r.at)}${r.note?'<br>連絡：'+esc(r.note):''}</p>${c.now?`<p class="last"><b>申込時の紹介文</b><br>${esc(c.now)}</p>`:''}${c.last?`<p class="last"><b>${esc(c.src)}の掲載内容</b><br>${esc(c.last)}</p>`:''}
+function detail(c,r){return `<div class="prev ${db.compact?'compact':''}">${card(r,c.booth)}</div><p>${len(r.intro)}文字　／　担当：${esc(r.person)}（${esc(r.mail)}）　／　${esc(r.at)}${r.url?`<br>Webページ：${esc(r.url)}　${urlLink(r.url)}`:'<br>Webページ：入力なし（QRコードは載りません）'}${r.note?'<br>連絡：'+esc(r.note):''}</p>${c.now?`<p class="last"><b>申込時の紹介文</b><br>${esc(c.now)}</p>`:''}${c.last?`<p class="last"><b>${esc(c.src)}の掲載内容</b><br>${esc(c.last)}</p>`:''}
  ${r.status===3?'<button class="btn s" id="undo">確定を取り消す</button>':`<button class="btn" id="ok">承認して確定する</button><label class="f" for="why">修正してほしいこと</label><input type="text" id="why" value="${esc(r.memo||'')}"><div class="row"><button class="btn s m" id="fix">連絡文を作る</button></div>`}
  ${r.status===2?`<label class="f" for="msg">連絡文</label><textarea id="msg">${esc(r.name)}\n${esc(r.person)} 様\n\nお世話になっております。\n熊本県経営者協会 キャリア支援研究会です。\n掲載内容のご登録ありがとうございました。\n\n次の点について、ご修正をお願いいたします。\n・${esc(r.memo)}\n\nお手数ですが、次のページからもう一度ご送信ください。\n${esc(new URL('index.html?co='+c.id,location.href).href)}</textarea><button class="btn s m" id="copy">コピーする</button>`:''}`}
 
@@ -43,14 +43,16 @@ function paper(){const list=[...ACT()].sort((a,b)=>a.booth-b.booth),un=ACT().fil
  <div class="ask"><div><b>お帰りの際は、Webアンケートにご協力ください。</b><br>報道各社の取材や記録のため、会場内を撮影する場合があります。写りたくない方や、お困りのことがある方は、運営スタッフにお声がけください。</div><div class="qr">${db.qr?`<img alt="アンケートのQRコード" src="${db.qr}">`:'アンケート<br>QR'}</div></div>
  <div class="ft"><b>主催</b> 熊本県経営者協会　<b>運営</b> 熊本県経営者協会 キャリア支援研究会<br><b>後援</b> 熊本労働局・熊本県教育委員会・熊本市教育委員会・熊本県公立高等学校長会・熊本県公立高等学校PTA連合会・熊本県私立中学高等学校協会・熊本県雇用環境整備協会・熊本日日新聞社・RKK・TKU・KKT・KAB・FMK・FM791</div></section>`;
  const ph=t=>`<div class="ph">参加企業のご紹介<span>${t}</span></div>`;
- const inner=db.compact?`<section class="pg compact">${ph('番号はブース番号です')}<div class="list">${cs(list)}</div></section>`
- :`<section class="pg">${ph('番号はブース番号です')}<div class="list">${cs(list.slice(0,8))}</div></section><section class="pg">${ph('番号はブース番号です')}<div class="list">${cs(list.slice(8))}</div></section>
- <section class="pg"><div class="ph">会場マップ</div><div style="margin:5mm 0">${map()}</div><div style="columns:2;column-gap:8mm;font-size:12pt;line-height:1.6">${list.map(c=>`<div><b style="color:#a4470d;display:inline-block;width:8mm">${c.booth}</b>${esc(pub(c).name)}</div>`).join('')}</div></section>`;
+ const PER=6,lead='番号はブース番号、QRコードは各社のWebページです',rest=list.slice(PER*2);
+ const inner=db.compact?`<section class="pg compact">${ph(lead)}<div class="list">${cs(list)}</div></section>`
+ :`<section class="pg">${ph(lead)}<div class="list">${cs(list.slice(0,PER))}</div></section><section class="pg">${ph(lead)}<div class="list">${cs(list.slice(PER,PER*2))}</div></section>
+ <section class="pg">${ph(lead)}<div class="list">${cs(rest)}</div><div class="ph" style="margin-top:3mm">会場マップ</div><div class="mp" style="grid-template-columns:${rest.length>3?92:108}mm 1fr">${map()}<div>${list.map(c=>`<div><b style="color:#a4470d;display:inline-block;width:8mm">${c.booth}</b>${esc(pub(c).name)}</div>`).join('')}</div></div></section>`;
  app.innerHTML=`<div class="noprint"><h1>A4の配布物</h1><div class="opts"><label><input type="radio" name="ed" value="" ${db.compact?'':'checked'}> 4ページ（A3二つ折り・文字12pt）</label><label><input type="radio" name="ed" value="1" ${db.compact?'checked':''}> 2ページ（A4両面・文字8pt・会場マップは表紙）</label><label><input type="checkbox" id="ex" ${db.ex?'checked':''}> 高卒の仕事と学科を載せる</label></div>
- <div class="row"><label>アンケートQRの画像 <input type="file" id="qr" accept="image/*"></label><button class="btn m" id="pr">印刷・PDF保存</button></div>${un?`<p class="warn">未確定の会社が${un}社あります。紙面に「未確定」と出ます。</p>`:''}<p class="warn" id="over" hidden>文字が入りきらないページがあります。紹介文を短くしてください。</p></div>${cover}${inner}`;
+ <div class="row"><label>アンケートQRの画像 <input type="file" id="qr" accept="image/*"></label><button class="btn m" id="pr">印刷・PDF保存</button></div>${un?`<p class="warn">未確定の会社が${un}社あります。紙面に「未確定」と出ます。</p>`:''}<p class="warn" id="over" hidden>文字が入りきらないページがあります。${db.compact?'4ページ版にするか、高卒の仕事と学科を外してください。':'紹介文を短くしてください。'}</p></div>${cover}${inner}`;
  app.querySelectorAll('[name=ed]').forEach(i=>i.onchange=()=>{db.compact=!!i.value;save();paper()});$('#ex').onchange=e=>{db.ex=showEx=e.target.checked;save();paper()};$('#pr').onclick=()=>print();
  $('#qr').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{db.qr=r.result;save();paper()};r.readAsDataURL(f)};
- const chk=()=>{if($('#over'))$('#over').hidden=![...document.querySelectorAll('.pg,.list')].some(p=>p.scrollHeight>p.clientHeight+2)};chk();document.fonts?.ready.then(chk);if($('.il'))$('.il').onload=chk}
+ // a page that overflows first gets tighter line spacing, then the warning
+ const full=p=>[p,...p.querySelectorAll('.list')].some(x=>x.scrollHeight>x.clientHeight+2),chk=()=>{const pg=[...document.querySelectorAll('.pg')];['snug','tight'].forEach(k=>pg.filter(full).forEach(p=>p.classList.add(k)));if($('#over'))$('#over').hidden=!pg.some(full)};chk();document.fonts?.ready.then(chk);if($('.il'))$('.il').onload=chk}
 
 ss('k')?enter(ss('k')):login();
 </script></body></html>
