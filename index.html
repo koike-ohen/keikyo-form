@@ -5,7 +5,7 @@
 let CO=[],EVENT={},cur='',draft=null,step=1;
 function pick(id){cur=id;step=1;const c=CO.find(x=>x.id===id),r=c?.rec;
  // contact and power answers are never sent back, because any company can open this page
- draft=c?{name:r?.name||c.name,ind:r?.ind||c.ind,intro:(r?r.intro:c.now||c.last).replace(/。 /g,'。'),job:r?.job||'',url:r?.url||'',dep:[...(r?.dep||[])],power:'',pc:1,mon:1,other:'',cord:'できる',people:2,person:'',mail:'',note:''}:null;form()}
+ draft=c?{name:r?.name||c.name,ind:r?.ind||c.ind,intro:(r?r.intro:c.now||c.last).replace(/。 /g,'。'),job:r?.job||'',url:r?.url||c.web||'',dep:[...(r?.dep||[])],power:'',pc:1,mon:1,other:'',cord:'できる',people:2,person:'',mail:'',note:''}:null;form()}
 function form(){const c=CO.find(x=>x.id===cur),d=draft,E=EVENT;
  const head=`<h1>参加企業 掲載内容・電源利用の登録</h1><p class="steps">${['入力','掲載イメージの確認','送信完了'].map((s,i)=>i+1===step?`<b>${i+1} ${s}</b>`:`${i+1} ${s}`).join('　→　')}</p>`;
  if(step===3){app.innerHTML=head+`<h2>送信しました</h2><p>ありがとうございました。内容を事務局で確認し、承認をもって掲載内容の確定とします。<br>修正がある場合は、事務局からご連絡します。</p>`;return}
@@ -22,7 +22,7 @@ function form(){const c=CO.find(x=>x.id===cur),d=draft,E=EVENT;
   <label class="f" for="intro">会社の紹介文 <small>120〜${MAX}文字程度</small></label><textarea id="intro" data-k="intro">${esc(d.intro)}</textarea><div id="cnt" aria-live="polite"></div>
   <label class="f" for="job">高校を卒業して入社した人の主な仕事 <small>任意・${JOBMAX}文字まで</small></label><input type="text" id="job" data-k="job" maxlength="${JOBMAX}" value="${esc(d.job)}" placeholder="例：自動車整備、店舗での接客">
   <div class="f">応募できる学科 <small>任意・いくつでも</small></div><div class="opts">${DEP.map(x=>`<label><input type="checkbox" name="dep" value="${x}" ${d.dep.includes(x)?'checked':''}> ${x}</label>`).join('')}</div>
-  <label class="f" for="url">会社のWebページ <small>任意</small></label><input type="text" inputmode="url" id="url" data-k="url" value="${esc(d.url)}" placeholder="例：https://www.example.co.jp/"><p class="sub" style="margin:4px 0 0">入力したページのQRコードを自動で作り、資料に載せます。採用ページもおすすめです。</p>
+  <label class="f" for="url">会社のWebページ <small>任意</small></label><input type="text" inputmode="url" id="url" data-k="url" value="${esc(d.url)}" placeholder="例：https://www.example.co.jp/"><p class="sub" style="margin:4px 0 0">${c.web?'お申し込み時のページを入れています。':''}このページのQRコードを自動で作り、資料に載せます。採用ページなどに変えることもできます。</p>
   <h2>当日のこと（資料には載りません）</h2><p class="sub">ブースの位置は、電源の利用などを伺ったうえで決め、後日お知らせします。電源はご希望に添えない場合があります。</p><div class="f">ブースでの電源の利用</div><div class="opts">${['使う','使わない'].map(x=>`<label><input type="radio" name="power" value="${x}" ${d.power===x?'checked':''}> ${x}</label>`).join('')}</div>
   <div id="pw" ${d.power==='使う'?'':'hidden'}><div class="row"><label>パソコン <input type="number" min="0" max="9" data-k="pc" value="${esc(d.pc)}"> 台</label><label>モニター <input type="number" min="0" max="9" data-k="mon" value="${esc(d.mon)}"> 台</label></div>
   <label class="f" for="other">そのほかの機器 <small>任意</small></label><input type="text" id="other" data-k="other" value="${esc(d.other)}"><div class="f">延長コードの持参</div><div class="opts">${['できる','できない'].map(x=>`<label><input type="radio" name="cord" value="${x}" ${d.cord===x?'checked':''}> ${x}</label>`).join('')}</div></div>

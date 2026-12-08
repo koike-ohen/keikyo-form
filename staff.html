@@ -8,7 +8,7 @@ const OUTLET={1:'壁づたいに約1m',2:'壁づたいに延長',3:'すぐ後ろ
 const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k)||'';sessionStorage.setItem(k,v)}catch(e){return ''}};
 let db={qr:'',compact:false,ex:true};try{Object.assign(db,JSON.parse(localStorage.getItem('keikyo-paper')))}catch(e){}showEx=db.ex;
 const save=()=>{try{localStorage.setItem('keikyo-paper',JSON.stringify(db))}catch(e){}};
-const ACT=()=>CO.filter(c=>c.show),stat=c=>rec[c.id]?.status||0,pub=c=>rec[c.id]||{name:c.name,ind:c.ind,intro:c.now||c.last,job:'',dep:[]};
+const ACT=()=>CO.filter(c=>c.show),stat=c=>rec[c.id]?.status||0,pub=c=>rec[c.id]||{name:c.name,ind:c.ind,intro:c.now||c.last,job:'',dep:[],url:webUrl(c.web)||''};
 let busy=false;
 async function act(action,body){if(busy)return;busy=true;app.querySelectorAll('button,select').forEach(b=>b.disabled=true);let err='';
  try{const d=await call(action,{key,...body});CO=d.companies;EVENT=d.event;rec=d.rec;if(body?.status===3)open=''}catch(e){err=e.message}
