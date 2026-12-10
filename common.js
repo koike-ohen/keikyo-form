@@ -13,7 +13,7 @@ function webUrl(s){s=String(s||'').normalize('NFKC').trim();if(!s)return '';if(!
  try{const u=new URL(s);return /\s/.test(s)||u.username||u.password||!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname)?null:u.href}catch(e){return null}}
 const urlLink=u=>/^https?:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">QRコードの行き先を開く</a>`:'';
 let showEx=true;
-function card(r,no,un){const ex=showEx&&(r.job||r.dep?.length)?`<div class="ex">${r.job?`<b>高卒の仕事</b> ${esc(r.job)}　`:''}${r.dep?.length?`<b>出身学科</b> ${esc(depText(r.dep))}`:''}</div>`:'';
+function card(r,no,un){const ex=showEx&&(r.job||r.dep?.length)?`<div class="ex">${r.job?`<b>主な職種</b> ${esc(r.job)}　`:''}${r.dep?.length?`<b>出身学科</b> ${esc(depText(r.dep))}`:''}</div>`:'';
  const q=r.url?qrSvg(r.url,'会社のWebページのQRコード'):'';
  return `<div class="c${q?' q':''}"><div class="no">${no||'－'}</div><div class="hd"><span class="nm">${esc(r.name)}</span><span class="in">${esc(r.ind)}</span>${un?'<span class="un">未確定</span>':''}</div><div class="bd"><div class="tx">${esc(r.intro)||'（紹介文 未入力）'}</div>${ex}</div>${q?`<div class="qc">${q}</div>`:''}</div>`}
 async function call(action,body={}){
